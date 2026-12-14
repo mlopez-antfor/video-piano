@@ -15,6 +15,18 @@ html, body {
 .boton.activo { background: #d98a1c; }
 .boton.marcado { box-shadow: inset 0 0 0 3px #d98a1c; }
 .boton.grande { font-size: 28px; padding: 22px 40px; background: #2d6cdf; }
+.boton { gap: 8px; }
+.boton[disabled] { opacity: .35; }
+
+/* Iconos de línea (todos iguales de grosor) */
+.ico {
+  width: 30px; height: 30px; flex: 0 0 auto;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+/* A y B: la letra de color, el tiempo en blanco */
+.marca .letra { color: #ffb347; font-weight: 800; }
+.marca .txt:empty { display: none; }
+.marca .txt { font-variant-numeric: tabular-nums; }
 
 /* ---------- Inicio ---------- */
 #inicio {
@@ -37,19 +49,23 @@ video { width: 100%; height: 100%; object-fit: contain; display: block; }
 
 /* Acorde que se toca: arriba a la derecha */
 #acorde {
-  position: absolute; top: 12px; right: 12px; min-width: 120px; padding: 6px 16px 8px;
+  position: absolute; top: 12px; right: 12px; min-width: 120px; min-height: 64px; padding: 6px 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, .7); border: 1px solid #444; border-radius: 14px; text-align: center;
   pointer-events: none; z-index: 3;
 }
-#acorde .nombre { font-size: 38px; font-weight: 700; line-height: 1.15; min-height: 44px; }
-#acorde .notas { font-size: 14px; color: #aaa; min-height: 17px; }
+#acorde .nombre { font-size: 38px; font-weight: 700; line-height: 1.15; }
+#acorde .notas { font-size: 14px; color: #aaa; }
+#acorde .notas:empty { display: none; }
 #acorde.suelto .nombre { color: #888; }
 
 /* Indicador del bucle A-B mientras suena */
 #bucle-marca {
   position: absolute; top: 12px; left: 12px; padding: 6px 12px; border-radius: 10px;
-  background: rgba(217, 138, 28, .9); color: #fff; font-size: 17px; pointer-events: none; z-index: 3;
+  display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums;
+  background: rgba(217, 138, 28, .9); color: #fff; font-size: 18px; pointer-events: none; z-index: 3;
 }
+#bucle-marca .ico { width: 22px; height: 22px; }
 
 /* Panel que aparece al pausar */
 #panel {
@@ -58,11 +74,12 @@ video { width: 100%; height: 100%; object-fit: contain; display: block; }
   background: linear-gradient(to bottom, rgba(0,0,0,.55) 0, rgba(0,0,0,0) 90px, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%);
 }
 #cabecera {
-  position: absolute; top: 12px; left: 12px; max-width: calc(100% - 180px); display: flex; flex-direction: column;
-  gap: 2px; padding: 8px 14px; border-radius: 12px; background: rgba(0, 0, 0, .72);
+  position: absolute; top: 12px; left: 12px; max-width: calc(100% - 180px); display: flex; align-items: baseline;
+  padding: 8px 14px; border-radius: 12px; background: rgba(0, 0, 0, .72); font-size: 19px; white-space: nowrap;
 }
-#titulo { font-size: 18px; color: #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tiempo { font-size: 22px; font-variant-numeric: tabular-nums; }
+#titulo { color: #ddd; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#tiempo { flex: 0 0 auto; color: #fff; font-variant-numeric: tabular-nums; }
+#tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
 #panel .fila { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
 /* Barra para moverse por el vídeo */

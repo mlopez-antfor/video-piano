@@ -61,7 +61,8 @@ async function abrir(f) {
   $('reproductor').hidden = false;
   $('titulo').textContent = f.name.replace(/\.(mp4|m4v|mov)$/i, '');
   video.playbackRate = 1;
-  $('velocidad').textContent = '1×';
+  $('velocidad').querySelector('.txt').textContent = '1×';
+  $('velocidad').classList.remove('activo');
   video.src = urlVideo;
   video.load();
   aviso('Cargando…');
@@ -156,7 +157,7 @@ $('velocidad').addEventListener('click', () => {
   const v = VELOCIDADES[(i + 1) % VELOCIDADES.length];
   video.playbackRate = v;
   video.preservesPitch = true;
-  $('velocidad').textContent = String(v).replace('.', ',') + '×';
+  $('velocidad').querySelector('.txt').textContent = String(v).replace('.', ',') + '×';
   $('velocidad').classList.toggle('activo', v !== 1);
 });
 
@@ -182,14 +183,14 @@ $('bucle').addEventListener('click', () => {
 });
 
 function pintarBucle() {
-  $('marcaA').textContent = marcaA === null ? 'A' : `A ${fmt(marcaA)}`;
-  $('marcaB').textContent = marcaB === null ? 'B' : `B ${fmt(marcaB)}`;
+  $('marcaA').querySelector('.txt').textContent = marcaA === null ? '' : fmt(marcaA);
+  $('marcaB').querySelector('.txt').textContent = marcaB === null ? '' : fmt(marcaB);
   $('marcaA').classList.toggle('marcado', marcaA !== null);
   $('marcaB').classList.toggle('marcado', marcaB !== null);
   $('bucle').classList.toggle('activo', bucle);
   const m = $('bucle-marca');
-  m.hidden = !(bucle && marcaA !== null && marcaB !== null);
-  m.textContent = `🔁 ${fmt(marcaA)} – ${fmt(marcaB)}`;
+  m.hidden = video.paused || !(bucle && marcaA !== null && marcaB !== null);   // solo mientras suena
+  m.querySelector('span').textContent = `${fmt(marcaA)} – ${fmt(marcaB)}`;
 }
 
 // Comprobación fina del bucle (timeupdate solo llega ~4 veces por segundo).
@@ -227,7 +228,7 @@ function elegirIdioma(idioma, recordar = true) {
 function pintarPista() {
   const n = pistas().length;
   $('pista').hidden = n < 2;
-  $('pista').textContent = idiomaActual() === 'en' ? '🇬🇧 EN' : '🇪🇸 ES';
+  $('pista').querySelector('.txt').textContent = idiomaActual() === 'en' ? 'EN' : 'ES';
   pintarCapitulos();
 }
 $('pista').addEventListener('click', () => {
@@ -245,6 +246,7 @@ function pintarCapitulos() {
   const cont = $('capitulos');
   const linea = $('linea');
   cont.hidden = capitulos.length === 0;
+  $('capAnterior').hidden = $('capSiguiente').hidden = capitulos.length === 0;
   if (!capitulos.length) return;
   const idioma = idiomaActual();
   linea.innerHTML = '';
@@ -254,22 +256,41 @@ function pintarCapitulos() {
     b.innerHTML = '<span class="punto"></span><span class="min"></span><span class="nom"></span>';
     b.querySelector('.min').textContent = fmt(c.t);
     b.querySelector('.nom').textContent = idioma === 'en' ? c.en : c.es;
-    b.addEventListener('click', () => {
-      video.currentTime = c.t;
-      // Saltar fuera del bucle lo desactiva (si no, volvería a A al instante).
-      if (bucle && (c.t < marcaA || c.t >= marcaB)) { bucle = false; pintarBucle(); }
-      actualizarTiempo(); marcarCapitulo(); guardarClase();
-    });
+    b.addEventListener('click', () => irA(c.t));
     linea.appendChild(b);
   });
   capActual = -1;
   marcarCapitulo();
 }
+// Saltar a un capítulo. Si cae fuera del bucle, lo quita (si no, volvería a A al instante).
+function irA(t) {
+  video.currentTime = t;
+  if (bucle && (t < marcaA || t >= marcaB)) { bucle = false; pintarBucle(); }
+  actualizarTiempo(); marcarCapitulo(); guardarClase();
+}
+function indiceCapitulo(t) {
+  let i = 0;
+  while (i + 1 < capitulos.length && capitulos[i + 1].t <= t + 0.25) i++;
+  return i;
+}
+// ⏮: al principio del capítulo; si ya está al principio (menos de 2 s), al anterior.
+$('capAnterior').addEventListener('click', () => {
+  if (!capitulos.length) return;
+  const i = indiceCapitulo(video.currentTime);
+  const destino = video.currentTime - capitulos[i].t > 2 ? i : Math.max(0, i - 1);
+  irA(capitulos[destino].t);
+});
+// ⏭: al principio del capítulo siguiente.
+$('capSiguiente').addEventListener('click', () => {
+  if (!capitulos.length) return;
+  const i = indiceCapitulo(video.currentTime);
+  if (i + 1 < capitulos.length) irA(capitulos[i + 1].t);
+});
+
 function marcarCapitulo() {
   if (!capitulos.length) return;
-  const t = video.currentTime + 0.25;
-  let i = 0;
-  while (i + 1 < capitulos.length && capitulos[i + 1].t <= t) i++;
+  const i = indiceCapitulo(video.currentTime);
+  $('capSiguiente').disabled = i + 1 >= capitulos.length;
   if (i === capActual) return;
   capActual = i;
   const botones = $('linea').children;
