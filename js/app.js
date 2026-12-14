@@ -111,7 +111,6 @@ function seguir() {
 video.addEventListener('play', () => { empezado = true; aviso(''); panel.hidden = true; pintarBucle(); bucleTick(); });
 video.addEventListener('pause', () => { mostrarPanel(); guardarClase(); });
 video.addEventListener('ended', () => { mostrarPanel(); guardarClase(); });
-$('seguir').addEventListener('click', seguir);
 
 function mostrarPanel() { actualizarTiempo(); panel.hidden = false; pintarBucle(); }
 
