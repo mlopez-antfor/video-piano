@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=4';
-import { detectChord, rootName } from './chords.js?v=4';
-import { leerCapitulos } from './mp4.js?v=4';
-import { guardarUltima, leerUltima } from './ultima.js?v=4';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=5';
+import { detectChord, rootName } from './chords.js?v=5';
+import { leerCapitulos } from './mp4.js?v=5';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -73,7 +73,7 @@ async function abrir(f, guardar = true) {
   pintarBucle();
   log(`Abierta «${f.name}» (${(f.size / 1048576).toFixed(1)} MB), seguir en ${fmt(restaurar)}`);
   pedirPantallaEncendida();
-  if (guardar) guardarUltima(f).then((ok) => log(ok ? 'Copia de la última clase guardada' : 'No se pudo guardar la copia de la última clase'));
+  if (guardar) guardarUltima(f).then((r) => log(r.ok ? `Copia de la última clase guardada (${r.modo}${r.error ? '; ' + r.error : ''})` : `No se pudo guardar la copia: ${r.error}`));
 
   try {
     capitulos = await leerCapitulos(f);
@@ -350,10 +350,20 @@ if (LOCAL && prueba) {
 } else {
   $('abrir-inicio').hidden = true;
   $('ayuda-inicio').textContent = 'Abriendo la última clase…';
-  leerUltima().then((f) => {
-    if (f && !clave) { log(`Última clase: «${f.name}»`); abrir(f, false); return; }
+  leerUltima().then(({ file, motivo }) => {
+    if (file && !clave) { log(`Última clase: «${file.name}»`); abrir(file, false); return; }
     $('abrir-inicio').hidden = false;
     $('ayuda-inicio').innerHTML = AYUDA_INICIO;
+    // Diagnóstico en letra pequeña: por qué no se ha abierto sola la última clase.
+    const e = estadoUltima();
+    let txt = `Sin última clase: ${motivo}.`;
+    if (e) {
+      const hace = Math.round((Date.now() - e.cuando) / 60000);
+      txt += ` Último guardado (hace ${hace} min, «${e.nombre}», ${e.mb} MB): ` +
+        (e.ok ? `bien (${e.modo})` : `${e.error}`) + (e.persist === false ? ' · sin almacenamiento persistente' : '');
+    }
+    $('diagnostico').textContent = txt;
+    log(txt);
   });
 }
 

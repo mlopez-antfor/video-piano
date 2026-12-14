@@ -35,6 +35,7 @@ html, body {
 }
 #inicio h1 { margin: 0; font-size: 40px; font-weight: 700; }
 .ayuda { color: #999; font-size: 18px; line-height: 1.5; margin: 0; }
+#diagnostico { color: #666; font-size: 13px; max-width: 640px; margin: 0; -webkit-user-select: text; user-select: text; }
 .version { position: absolute; top: 10px; right: 14px; margin: 0; color: #555; font-size: 13px; }
 
 /* ---------- Reproductor ---------- */
