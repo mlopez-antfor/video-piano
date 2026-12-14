@@ -81,6 +81,8 @@ video { width: 100%; height: 100%; object-fit: contain; display: block; }
 #titulo { color: #ddd; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #tiempo { flex: 0 0 auto; color: #fff; font-variant-numeric: tabular-nums; }
 #tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
+#version-cabecera { flex: 0 0 auto; color: #888; }
+#version-cabecera::after { content: '·'; margin: 0 .5em; color: #888; }
 #panel .fila { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
 /* Barra para moverse por el vídeo */

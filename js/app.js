@@ -1,14 +1,16 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=5';
-import { detectChord, rootName } from './chords.js?v=5';
-import { leerCapitulos } from './mp4.js?v=5';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=5';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=6';
+import { detectChord, rootName } from './chords.js?v=6';
+import { leerCapitulos } from './mp4.js?v=6';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
 const panel = $('panel');
 const LOCAL = location.protocol === 'http:';   // en el Mac (servidor.py), no en GitHub Pages
 const AYUDA_INICIO = $('ayuda-inicio').innerHTML;
+// La versión (v5, v6…; «dev» en el Mac) también delante del título del vídeo.
+$('version-cabecera').textContent = $('app-version').textContent;
 
 // Registro: en el Mac lo manda a servidor.py (para leerlo allí); publicado, a la consola.
 function log(texto) {
