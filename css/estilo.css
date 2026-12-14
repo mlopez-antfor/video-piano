@@ -1,0 +1,95 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; background: #000; color: #eee; overflow: hidden;
+  font: 16px -apple-system, system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+[hidden] { display: none !important; }
+
+.boton {
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 22px; min-width: 84px; min-height: 64px; padding: 0 18px;
+  border-radius: 16px; border: 0; background: rgba(48, 48, 48, .94); color: #fff; cursor: pointer;
+}
+.boton.principal { background: #2d6cdf; min-width: 110px; }
+.boton.activo { background: #d98a1c; }
+.boton.marcado { box-shadow: inset 0 0 0 3px #d98a1c; }
+.boton.grande { font-size: 28px; padding: 22px 40px; background: #2d6cdf; }
+
+/* ---------- Inicio ---------- */
+#inicio {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 24px; text-align: center; padding: 24px;
+}
+#inicio h1 { margin: 0; font-size: 40px; font-weight: 700; }
+.ayuda { color: #999; font-size: 18px; line-height: 1.5; margin: 0; }
+.version { position: absolute; top: 10px; right: 14px; margin: 0; color: #555; font-size: 13px; }
+
+/* ---------- Reproductor ---------- */
+#reproductor { height: 100%; display: flex; flex-direction: column; }
+#zona { position: relative; flex: 1; min-height: 0; background: #000; }
+video { width: 100%; height: 100%; object-fit: contain; display: block; }
+#aviso {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #aaa; font-size: 24px; text-align: center; padding: 24px; pointer-events: none;
+}
+#aviso { text-shadow: 0 1px 3px #000, 0 0 12px #000; color: #fff; }
+
+/* Acorde que se toca: arriba a la derecha */
+#acorde {
+  position: absolute; top: 12px; right: 12px; min-width: 120px; padding: 6px 16px 8px;
+  background: rgba(0, 0, 0, .7); border: 1px solid #444; border-radius: 14px; text-align: center;
+  pointer-events: none; z-index: 3;
+}
+#acorde .nombre { font-size: 38px; font-weight: 700; line-height: 1.15; min-height: 44px; }
+#acorde .notas { font-size: 14px; color: #aaa; min-height: 17px; }
+#acorde.suelto .nombre { color: #888; }
+
+/* Indicador del bucle A-B mientras suena */
+#bucle-marca {
+  position: absolute; top: 12px; left: 12px; padding: 6px 12px; border-radius: 10px;
+  background: rgba(217, 138, 28, .9); color: #fff; font-size: 17px; pointer-events: none; z-index: 3;
+}
+
+/* Panel que aparece al pausar */
+#panel {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end;
+  gap: 14px; padding: 16px 16px 20px;
+  background: linear-gradient(to bottom, rgba(0,0,0,.55) 0, rgba(0,0,0,0) 90px, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%);
+}
+#cabecera {
+  position: absolute; top: 12px; left: 12px; max-width: calc(100% - 180px); display: flex; flex-direction: column;
+  gap: 2px; padding: 8px 14px; border-radius: 12px; background: rgba(0, 0, 0, .72);
+}
+#titulo { font-size: 18px; color: #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tiempo { font-size: 22px; font-variant-numeric: tabular-nums; }
+#panel .fila { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* Barra para moverse por el vídeo */
+#barra { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; }
+#barra::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.35); }
+#barra::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: #fff;
+}
+
+/* ---------- Capítulos: debajo del vídeo ---------- */
+#capitulos {
+  flex: 0 0 auto; background: #10262f; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  padding: 14px 0 12px;
+}
+#linea { position: relative; display: flex; min-width: 100%; padding: 0 12px; }
+#linea::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: #2f7f74;
+}
+.capitulo {
+  position: relative; flex: 1 0 150px; max-width: 260px; padding: 0 10px 0 0; text-align: left; align-self: flex-start;
+  background: none; border: 0; color: #9fb7b3; font: inherit; cursor: pointer;
+}
+.capitulo .punto {
+  display: block; width: 28px; height: 28px; border-radius: 50%; background: #2a6f66;
+  border: 4px solid #5fc5a8; margin-bottom: 8px;
+}
+.capitulo .min { display: block; color: #5fc5a8; font-size: 17px; font-variant-numeric: tabular-nums; }
+.capitulo .nom { display: block; font-size: 16px; line-height: 1.25; margin-top: 2px; }
+.capitulo.actual .punto { background: #fff; }
+.capitulo.actual .nom { color: #fff; font-weight: 600; }

@@ -1,0 +1,331 @@
+// VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
+import { initMidi, onNoteOn, onNoteOff } from './midi.js';
+import { detectChord, rootName } from './chords.js';
+import { leerCapitulos } from './mp4.js';
+
+const $ = (id) => document.getElementById(id);
+const video = $('video');
+const panel = $('panel');
+const LOCAL = location.protocol === 'http:';   // en el Mac (servidor.py), no en GitHub Pages
+
+// Registro: en el Mac lo manda a servidor.py (para leerlo allí); publicado, a la consola.
+function log(texto) {
+  console.log(texto);
+  if (LOCAL) fetch('/registro', { method: 'POST', body: texto }).catch(() => {});
+}
+window.addEventListener('error', (e) => log(`ERROR JS: ${e.message} (${e.filename}:${e.lineno})`));
+window.addEventListener('unhandledrejection', (e) => log(`ERROR promesa: ${e.reason}`));
+
+// ---------- Datos guardados (en el iPad) ----------
+const guardado = {
+  leer(k, def) { try { const v = localStorage.getItem('vp:' + k); return v === null ? def : JSON.parse(v); } catch { return def; } },
+  poner(k, v) { try { localStorage.setItem('vp:' + k, JSON.stringify(v)); } catch { /* lleno o sin permiso */ } },
+};
+
+// ---------- Estado de la clase abierta ----------
+let clave = null;          // nombre del fichero: identifica la clase para recordar por dónde iba
+let urlVideo = null;
+let capitulos = [];
+let marcaA = null, marcaB = null, bucle = false;
+let empezado = false;      // se ha reproducido algo desde que se abrió
+let restaurar = 0;         // segundo donde seguir al abrir
+
+function datosClase() { return guardado.leer('clase:' + clave, {}); }
+function guardarClase() {
+  if (!clave) return;
+  guardado.poner('clase:' + clave, {
+    pos: video.currentTime || 0, a: marcaA, b: marcaB, bucle, cuando: Date.now(),
+  });
+}
+
+// ---------- Abrir un vídeo ----------
+$('fichero').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';     // para poder volver a elegir el mismo fichero
+  if (f) abrir(f);
+});
+
+async function abrir(f) {
+  guardarClase();          // la clase anterior, si la había
+  clave = f.name;
+  const d = datosClase();
+  marcaA = d.a ?? null; marcaB = d.b ?? null; bucle = !!d.bucle && marcaA !== null && marcaB !== null;
+  restaurar = d.pos || 0;
+  empezado = false;
+  capitulos = [];
+  pintarCapitulos();
+
+  if (urlVideo) URL.revokeObjectURL(urlVideo);
+  urlVideo = URL.createObjectURL(f);
+  $('inicio').hidden = true;
+  $('reproductor').hidden = false;
+  $('titulo').textContent = f.name.replace(/\.(mp4|m4v|mov)$/i, '');
+  video.playbackRate = 1;
+  $('velocidad').textContent = '1×';
+  video.src = urlVideo;
+  video.load();
+  aviso('Cargando…');
+  mostrarPanel();
+  pintarBucle();
+  log(`Abierta «${f.name}» (${(f.size / 1048576).toFixed(1)} MB), seguir en ${fmt(restaurar)}`);
+  pedirPantallaEncendida();
+
+  try {
+    capitulos = await leerCapitulos(f);
+  } catch (err) {
+    capitulos = [];
+    log(`No se pudieron leer los capítulos: ${err}`);
+  }
+  if (clave === f.name) {
+    log(`Capítulos: ${capitulos.length}`);
+    pintarCapitulos();
+  }
+}
+
+video.addEventListener('loadedmetadata', () => {
+  if (restaurar > 3 && restaurar < video.duration - 5) video.currentTime = restaurar;
+  aviso(restaurar > 3 ? `Toca para seguir (${fmt(restaurar)})` : 'Toca para empezar');
+  actualizarTiempo();
+  prepararPistas();
+});
+video.addEventListener('error', () => {
+  const e = video.error;
+  const que = { 1: 'cancelado', 2: 'error al leer', 3: 'no se puede decodificar', 4: 'formato no compatible' }[e?.code] || 'error';
+  aviso(`No se puede reproducir este vídeo (${que})`);
+  log(`ERROR vídeo ${e?.code} ${e?.message || ''}`);
+});
+
+// ---------- Tocar = pausa / seguir ----------
+$('zona').addEventListener('click', () => {
+  if (!video.src) return;
+  if (video.paused) seguir(); else pausar();
+});
+// Los botones del panel no cuentan como «tocar el vídeo».
+panel.addEventListener('click', (e) => { if (e.target !== panel) e.stopPropagation(); });
+
+function pausar() { video.pause(); }
+function seguir() {
+  video.play().catch((err) => { aviso('No arranca: ' + err.message); log('play() falló: ' + err.message); });
+}
+video.addEventListener('play', () => { empezado = true; aviso(''); panel.hidden = true; pintarBucle(); bucleTick(); });
+video.addEventListener('pause', () => { mostrarPanel(); guardarClase(); });
+video.addEventListener('ended', () => { mostrarPanel(); guardarClase(); });
+$('seguir').addEventListener('click', seguir);
+
+function mostrarPanel() { actualizarTiempo(); panel.hidden = false; pintarBucle(); }
+
+function aviso(t) { $('aviso').textContent = t; }
+
+// ---------- Tiempo y barra ----------
+let arrastrando = false;
+function actualizarTiempo() {
+  const d = video.duration;
+  $('tiempo').textContent = `${fmt(video.currentTime)} / ${fmt(d)}`;
+  if (!arrastrando && isFinite(d) && d > 0) $('barra').value = Math.round((video.currentTime / d) * 1000);
+}
+$('barra').addEventListener('input', () => {
+  arrastrando = true;
+  const d = video.duration;
+  if (isFinite(d)) video.currentTime = ($('barra').value / 1000) * d;
+  $('tiempo').textContent = `${fmt(video.currentTime)} / ${fmt(d)}`;
+});
+$('barra').addEventListener('change', () => { arrastrando = false; guardarClase(); });
+
+let ultimoGuardado = 0;
+video.addEventListener('timeupdate', () => {
+  if (!panel.hidden) actualizarTiempo();
+  marcarCapitulo();
+  const ahora = Date.now();
+  if (!video.paused && ahora - ultimoGuardado > 3000) { ultimoGuardado = ahora; guardarClase(); }
+});
+video.addEventListener('seeked', () => { actualizarTiempo(); marcarCapitulo(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) guardarClase(); else pedirPantallaEncendida();
+});
+window.addEventListener('pagehide', guardarClase);
+
+// ---------- Botones ----------
+$('atras').addEventListener('click', () => {
+  video.currentTime = Math.max(0, video.currentTime - 5);
+  actualizarTiempo();
+});
+
+const VELOCIDADES = [1, 0.75, 0.5];
+$('velocidad').addEventListener('click', () => {
+  const i = VELOCIDADES.indexOf(video.playbackRate);
+  const v = VELOCIDADES[(i + 1) % VELOCIDADES.length];
+  video.playbackRate = v;
+  video.preservesPitch = true;
+  $('velocidad').textContent = String(v).replace('.', ',') + '×';
+  $('velocidad').classList.toggle('activo', v !== 1);
+});
+
+// Bucle A-B
+$('marcaA').addEventListener('click', () => {
+  marcaA = video.currentTime;
+  if (marcaB !== null && marcaB <= marcaA + 0.5) { marcaB = null; bucle = false; }
+  pintarBucle(); guardarClase();
+});
+$('marcaB').addEventListener('click', () => {
+  const t = video.currentTime;
+  if (marcaA === null) { marcaA = 0; }
+  if (t <= marcaA + 0.5) { aviso('B tiene que ir después de A'); setTimeout(() => aviso(''), 1800); return; }
+  marcaB = t;
+  bucle = true;               // al marcar B el bucle se activa solo
+  pintarBucle(); guardarClase();
+});
+$('bucle').addEventListener('click', () => {
+  if (marcaA === null || marcaB === null) { aviso('Marca primero A y B'); setTimeout(() => aviso(''), 1800); return; }
+  bucle = !bucle;
+  if (bucle && (video.currentTime < marcaA || video.currentTime > marcaB)) video.currentTime = marcaA;
+  pintarBucle(); guardarClase(); actualizarTiempo();
+});
+
+function pintarBucle() {
+  $('marcaA').textContent = marcaA === null ? 'A' : `A ${fmt(marcaA)}`;
+  $('marcaB').textContent = marcaB === null ? 'B' : `B ${fmt(marcaB)}`;
+  $('marcaA').classList.toggle('marcado', marcaA !== null);
+  $('marcaB').classList.toggle('marcado', marcaB !== null);
+  $('bucle').classList.toggle('activo', bucle);
+  const m = $('bucle-marca');
+  m.hidden = !(bucle && marcaA !== null && marcaB !== null);
+  m.textContent = `🔁 ${fmt(marcaA)} – ${fmt(marcaB)}`;
+}
+
+// Comprobación fina del bucle (timeupdate solo llega ~4 veces por segundo).
+function bucleTick() {
+  if (video.paused) return;
+  if (bucle && marcaA !== null && marcaB !== null && video.currentTime >= marcaB) {
+    video.currentTime = marcaA;
+  }
+  requestAnimationFrame(bucleTick);
+}
+
+// ---------- Pistas de audio (ES / EN) ----------
+// En WebKit las pistas aparecen un poco después de loadedmetadata: se escucha addtrack.
+function pistas() { return video.audioTracks ? [...video.audioTracks] : []; }
+function idiomaDe(t) { return /^en/i.test(t?.language || '') ? 'en' : 'es'; }
+function pistaActiva() { return pistas().find((t) => t.enabled) || pistas()[0]; }
+function idiomaActual() { return idiomaDe(pistaActiva()); }
+
+function prepararPistas() {
+  const ts = pistas();
+  if (ts.length >= 2) {
+    const quiero = guardado.leer('idioma', 'es');
+    if (idiomaActual() !== quiero) elegirIdioma(quiero, false);
+  }
+  pintarPista();
+}
+function elegirIdioma(idioma, recordar = true) {
+  const ts = pistas();
+  const destino = ts.find((t) => idiomaDe(t) === idioma);
+  if (!destino) return;
+  for (const t of ts) t.enabled = t === destino;
+  if (recordar) guardado.poner('idioma', idioma);
+  pintarPista();
+}
+function pintarPista() {
+  const n = pistas().length;
+  $('pista').hidden = n < 2;
+  $('pista').textContent = idiomaActual() === 'en' ? '🇬🇧 EN' : '🇪🇸 ES';
+  pintarCapitulos();
+}
+$('pista').addEventListener('click', () => {
+  elegirIdioma(idiomaActual() === 'en' ? 'es' : 'en');
+  log(`Pista: ${idiomaActual()}`);
+});
+if (video.audioTracks) {
+  video.audioTracks.addEventListener('addtrack', prepararPistas);
+  video.audioTracks.addEventListener('change', pintarPista);
+}
+
+// ---------- Capítulos (debajo del vídeo) ----------
+let capActual = -1;
+function pintarCapitulos() {
+  const cont = $('capitulos');
+  const linea = $('linea');
+  cont.hidden = capitulos.length === 0;
+  if (!capitulos.length) return;
+  const idioma = idiomaActual();
+  linea.innerHTML = '';
+  capitulos.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'capitulo';
+    b.innerHTML = '<span class="punto"></span><span class="min"></span><span class="nom"></span>';
+    b.querySelector('.min').textContent = fmt(c.t);
+    b.querySelector('.nom').textContent = idioma === 'en' ? c.en : c.es;
+    b.addEventListener('click', () => {
+      video.currentTime = c.t;
+      // Saltar fuera del bucle lo desactiva (si no, volvería a A al instante).
+      if (bucle && (c.t < marcaA || c.t >= marcaB)) { bucle = false; pintarBucle(); }
+      actualizarTiempo(); marcarCapitulo(); guardarClase();
+    });
+    linea.appendChild(b);
+  });
+  capActual = -1;
+  marcarCapitulo();
+}
+function marcarCapitulo() {
+  if (!capitulos.length) return;
+  const t = video.currentTime + 0.25;
+  let i = 0;
+  while (i + 1 < capitulos.length && capitulos[i + 1].t <= t) i++;
+  if (i === capActual) return;
+  capActual = i;
+  const botones = $('linea').children;
+  for (let k = 0; k < botones.length; k++) botones[k].classList.toggle('actual', k === i);
+  botones[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+}
+
+// ---------- MIDI: acorde o nota arriba a la derecha ----------
+const suenan = new Set();
+function pintarAcorde() {
+  const box = $('acorde');
+  box.hidden = false;
+  const notas = [...suenan];
+  if (!notas.length) { box.classList.add('suelto'); return; }   // se queda el último, en gris
+  box.classList.remove('suelto');
+  let nombre, detalle;
+  if (notas.length === 1) {
+    const m = notas[0];
+    nombre = rootName(m % 12) + (Math.floor(m / 12) - 1);
+    detalle = '';
+  } else {
+    const r = detectChord(notas);
+    nombre = r.name || '?';
+    detalle = r.notes;
+  }
+  box.querySelector('.nombre').textContent = nombre;
+  box.querySelector('.notas').textContent = detalle;
+}
+onNoteOn((n) => { suenan.add(n); pintarAcorde(); });
+onNoteOff((n) => { suenan.delete(n); pintarAcorde(); });
+initMidi();
+
+// ---------- Pantalla encendida mientras se estudia ----------
+let wakeLock = null;
+async function pedirPantallaEncendida() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock && !document.hidden) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch { /* no disponible: no pasa nada */ }
+}
+
+// ---------- Sin conexión (solo en la versión publicada) ----------
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ---------- Pruebas en el Mac: index.html?prueba=<ruta del vídeo> ----------
+const prueba = new URLSearchParams(location.search).get('prueba');
+if (LOCAL && prueba) {
+  fetch(prueba).then((r) => r.blob()).then((b) => abrir(new File([b], decodeURIComponent(prueba.split('/').pop()), { type: 'video/mp4' })));
+}
+
+function fmt(s) {
+  if (s === null || !isFinite(s)) return '--:--';
+  const m = Math.floor(s / 60), x = Math.floor(s % 60);
+  return `${m}:${String(x).padStart(2, '0')}`;
+}
