@@ -3,7 +3,7 @@
 // Estrategia: primero la red (así siempre llega la última versión) y, si no
 // hay conexión, la copia guardada. Los vídeos no pasan por aquí: se abren
 // desde Archivos (blob:), no desde la web.
-const CACHE = 'vp-v3';
+const CACHE = 'vp-v4';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -19,7 +19,10 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const res = await fetch(req);
+      // cache: 'no-cache' = preguntar siempre al servidor si hay versión nueva. Sin esto, el
+      // navegador puede dar un fichero viejo (GitHub dice «guárdalo 10 min») junto a otros
+      // nuevos, y la app se rompe a medias tras publicar.
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok && res.status === 200) cache.put(req, res.clone());
       return res;
     } catch (err) {

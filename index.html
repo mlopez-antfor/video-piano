@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>VideoPiano</title>
-<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/estilo.css?v=4">
 </head>
 <body>
 <input id="fichero" type="file" accept="video/*,.mp4,.m4v,.mov" hidden>
@@ -24,10 +24,10 @@
 <!-- Pantalla de inicio: sin vídeo -->
 <div id="inicio">
   <h1>VideoPiano</h1>
-  <label for="fichero" class="boton grande">Abrir clase</label>
-  <p class="ayuda">Elige el vídeo <b>(ES).mp4</b> desde Archivos / iCloud Drive.<br>
+  <label for="fichero" id="abrir-inicio" class="boton grande">Abrir clase</label>
+  <p class="ayuda" id="ayuda-inicio">Elige el vídeo <b>(ES).mp4</b> desde Archivos / iCloud Drive.<br>
     Al volver a abrir una clase, sigue por donde la dejaste.</p>
-  <p id="version-inicio" class="version"><span id="app-version">v3</span></p>
+  <p id="version-inicio" class="version"><span id="app-version">v4</span></p>
 </div>
 
 <!-- Reproductor -->
@@ -61,6 +61,6 @@
   <div id="capitulos" hidden><div id="linea"></div></div>
 </div>
 
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

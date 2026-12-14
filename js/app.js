@@ -1,12 +1,14 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js';
-import { detectChord, rootName } from './chords.js';
-import { leerCapitulos } from './mp4.js';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=4';
+import { detectChord, rootName } from './chords.js?v=4';
+import { leerCapitulos } from './mp4.js?v=4';
+import { guardarUltima, leerUltima } from './ultima.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
 const panel = $('panel');
 const LOCAL = location.protocol === 'http:';   // en el Mac (servidor.py), no en GitHub Pages
+const AYUDA_INICIO = $('ayuda-inicio').innerHTML;
 
 // Registro: en el Mac lo manda a servidor.py (para leerlo allí); publicado, a la consola.
 function log(texto) {
@@ -45,7 +47,8 @@ $('fichero').addEventListener('change', (e) => {
   if (f) abrir(f);
 });
 
-async function abrir(f) {
+// guardar: false cuando la clase ya viene de la copia guardada (no hace falta copiarla otra vez).
+async function abrir(f, guardar = true) {
   guardarClase();          // la clase anterior, si la había
   clave = f.name;
   const d = datosClase();
@@ -70,6 +73,7 @@ async function abrir(f) {
   pintarBucle();
   log(`Abierta «${f.name}» (${(f.size / 1048576).toFixed(1)} MB), seguir en ${fmt(restaurar)}`);
   pedirPantallaEncendida();
+  if (guardar) guardarUltima(f).then((ok) => log(ok ? 'Copia de la última clase guardada' : 'No se pudo guardar la copia de la última clase'));
 
   try {
     capitulos = await leerCapitulos(f);
@@ -335,13 +339,22 @@ async function pedirPantallaEncendida() {
 
 // ---------- Sin conexión (solo en la versión publicada) ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 }
 
-// ---------- Pruebas en el Mac: index.html?prueba=<ruta del vídeo> ----------
+// ---------- Al arrancar: abrir la última clase, si hay copia ----------
+// Pruebas en el Mac: index.html?prueba=<ruta del vídeo> abre ese vídeo del servidor.
 const prueba = new URLSearchParams(location.search).get('prueba');
 if (LOCAL && prueba) {
   fetch(prueba).then((r) => r.blob()).then((b) => abrir(new File([b], decodeURIComponent(prueba.split('/').pop()), { type: 'video/mp4' })));
+} else {
+  $('abrir-inicio').hidden = true;
+  $('ayuda-inicio').textContent = 'Abriendo la última clase…';
+  leerUltima().then((f) => {
+    if (f && !clave) { log(`Última clase: «${f.name}»`); abrir(f, false); return; }
+    $('abrir-inicio').hidden = false;
+    $('ayuda-inicio').innerHTML = AYUDA_INICIO;
+  });
 }
 
 function fmt(s) {
