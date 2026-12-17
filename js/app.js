@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=6';
-import { detectChord, rootName } from './chords.js?v=6';
-import { leerCapitulos } from './mp4.js?v=6';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=6';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=7';
+import { detectChord, rootName } from './chords.js?v=7';
+import { leerCapitulos } from './mp4.js?v=7';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -151,8 +151,14 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', guardarClase);
 
 // ---------- Botones ----------
+// Atrás / adelante 5 s (fuera del panel: se pueden usar sin pausar).
 $('atras').addEventListener('click', () => {
   video.currentTime = Math.max(0, video.currentTime - 5);
+  actualizarTiempo();
+});
+$('adelante').addEventListener('click', () => {
+  if (!isFinite(video.duration)) return;
+  video.currentTime = Math.min(video.duration - 0.1, video.currentTime + 5);
   actualizarTiempo();
 });
 
@@ -251,7 +257,6 @@ function pintarCapitulos() {
   const cont = $('capitulos');
   const linea = $('linea');
   cont.hidden = capitulos.length === 0;
-  $('capAnterior').hidden = $('capSiguiente').hidden = capitulos.length === 0;
   if (!capitulos.length) return;
   const idioma = idiomaActual();
   linea.innerHTML = '';
@@ -278,24 +283,10 @@ function indiceCapitulo(t) {
   while (i + 1 < capitulos.length && capitulos[i + 1].t <= t + 0.25) i++;
   return i;
 }
-// ⏮: al principio del capítulo; si ya está al principio (menos de 2 s), al anterior.
-$('capAnterior').addEventListener('click', () => {
-  if (!capitulos.length) return;
-  const i = indiceCapitulo(video.currentTime);
-  const destino = video.currentTime - capitulos[i].t > 2 ? i : Math.max(0, i - 1);
-  irA(capitulos[destino].t);
-});
-// ⏭: al principio del capítulo siguiente.
-$('capSiguiente').addEventListener('click', () => {
-  if (!capitulos.length) return;
-  const i = indiceCapitulo(video.currentTime);
-  if (i + 1 < capitulos.length) irA(capitulos[i + 1].t);
-});
 
 function marcarCapitulo() {
   if (!capitulos.length) return;
   const i = indiceCapitulo(video.currentTime);
-  $('capSiguiente').disabled = i + 1 >= capitulos.length;
   if (i === capActual) return;
   capActual = i;
   const botones = $('linea').children;
