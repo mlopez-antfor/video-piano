@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=7';
-import { detectChord, rootName } from './chords.js?v=7';
-import { leerCapitulos } from './mp4.js?v=7';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=7';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=8';
+import { detectChord, rootName } from './chords.js?v=8';
+import { leerCapitulos } from './mp4.js?v=8';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -118,7 +118,7 @@ video.addEventListener('play', () => { empezado = true; aviso(''); panel.hidden 
 video.addEventListener('pause', () => { mostrarPanel(); guardarClase(); });
 video.addEventListener('ended', () => { mostrarPanel(); guardarClase(); });
 
-function mostrarPanel() { actualizarTiempo(); panel.hidden = false; pintarBucle(); }
+function mostrarPanel() { actualizarTiempo(); panel.hidden = false; pintarBucle(); alinearFija(); }
 
 function aviso(t) { $('aviso').textContent = t; }
 
@@ -156,6 +156,19 @@ $('atras').addEventListener('click', () => {
   video.currentTime = Math.max(0, video.currentTime - 5);
   actualizarTiempo();
 });
+// Alinear atrás/adelante con los extremos de la fila del menú (como si fueran su primer y
+// último botón). La fila cambia de ancho (idioma sí/no, A y B con tiempo…): se mide cada vez.
+// Con el menú escondido mide 0 y se deja la última medida.
+const fila = panel.querySelector('.fila');
+function alinearFija() {
+  const w = fila.offsetWidth;
+  if (!w) return;
+  const hueco = parseFloat(getComputedStyle(fila).columnGap) || 12;
+  $('fija-dentro').style.width = `${w + 2 * ($('atras').offsetWidth + hueco)}px`;
+}
+if ('ResizeObserver' in window) new ResizeObserver(alinearFija).observe(fila);
+window.addEventListener('resize', alinearFija);
+
 $('adelante').addEventListener('click', () => {
   if (!isFinite(video.duration)) return;
   video.currentTime = Math.min(video.duration - 0.1, video.currentTime + 5);

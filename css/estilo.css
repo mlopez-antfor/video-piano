@@ -84,7 +84,7 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 #tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
 #version-cabecera { flex: 0 0 auto; color: #888; }
 #version-cabecera::after { content: '·'; margin: 0 .5em; color: #888; }
-#panel .fila { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+#panel .fila { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-self: center; }
 
 /* Barra para moverse por el vídeo */
 #barra { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; }
@@ -94,9 +94,10 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 }
 
 /* ---------- Atrás / adelante 5 s: siempre a la vista ---------- */
-#fija {
-  flex: 0 0 auto; display: flex; justify-content: center; gap: 28px; padding: 8px 0; background: #000;
-}
+/* Cada botón queda donde estaría si fuera el primero / el último de la fila del menú:
+   el ancho de #fija-dentro lo pone app.js midiendo esa fila. */
+#fija { flex: 0 0 auto; padding: 8px 16px; background: #000; }
+#fija-dentro { display: flex; justify-content: space-between; margin: 0 auto; max-width: 100%; }
 
 /* ---------- Capítulos: debajo del vídeo ---------- */
 #capitulos {
