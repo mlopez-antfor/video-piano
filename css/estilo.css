@@ -98,7 +98,7 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 #tiempo { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 #t-actual { color: #5fc5a8; font-weight: 700; }   /* el tiempo que corre, del color de los capítulos */
 #t-total { color: #999; }
-#t-queda { color: #999; margin-left: .6em; }   /* lo que queda, como en VLC: −7:50 */
+#t-total::after { content: '·'; margin: 0 .5em; color: #888; }   /* título · total · tiempo que corre */
 #tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
 #version-cabecera { flex: 0 0 auto; color: #888; }
 #version-cabecera::after { content: '·'; margin: 0 .5em; color: #888; }

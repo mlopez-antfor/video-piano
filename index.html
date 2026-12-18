@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>VideoPiano</title>
-<link rel="stylesheet" href="css/estilo.css?v=10">
+<link rel="stylesheet" href="css/estilo.css?v=11">
 </head>
 <body>
 <input id="fichero" type="file" accept="video/*,.mp4,.m4v,.mov" hidden>
@@ -27,7 +27,7 @@
   <p class="ayuda" id="ayuda-inicio">Elige el vídeo <b>(ES).mp4</b> desde Archivos / iCloud Drive.<br>
     Al volver a abrir una clase, sigue por donde la dejaste.</p>
   <p id="diagnostico"></p>
-  <p id="version-inicio" class="version"><span id="app-version">v10</span></p>
+  <p id="version-inicio" class="version"><span id="app-version">v11</span></p>
 </div>
 
 <!-- Reproductor -->
@@ -39,7 +39,7 @@
     <div id="acorde" hidden><div class="nombre"></div><div class="notas"></div></div>
 
     <!-- Siempre a la vista: versión · título · tiempo (y el bucle, si está activo) -->
-    <div id="cabecera"><span id="version-cabecera"></span><span id="titulo"></span><span id="tiempo"><span id="t-actual">0:00</span><span id="t-total"> / --:--</span><span id="t-queda"></span></span><span id="bucle-marca" hidden><svg class="ico"><use href="#i-bucle"/></svg><span></span></span></div>
+    <div id="cabecera"><span id="version-cabecera"></span><span id="titulo"></span><span id="tiempo"><span id="t-total">--:--</span><span id="t-actual">0:00</span></span><span id="bucle-marca" hidden><svg class="ico"><use href="#i-bucle"/></svg><span></span></span></div>
 
     <!-- Lo que sale al pausar -->
     <div id="panel" hidden>
@@ -64,6 +64,6 @@
   <div id="capitulos" hidden><div id="linea"></div></div>
 </div>
 
-<script type="module" src="js/app.js?v=10"></script>
+<script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

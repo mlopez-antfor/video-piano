@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=10';
-import { detectChord, rootName } from './chords.js?v=10';
-import { leerCapitulos } from './mp4.js?v=10';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=10';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=11';
+import { detectChord, rootName } from './chords.js?v=11';
+import { leerCapitulos } from './mp4.js?v=11';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -127,8 +127,7 @@ let arrastrando = false;
 function actualizarTiempo() {
   const d = video.duration;
   $('t-actual').textContent = fmt(video.currentTime);
-  $('t-total').textContent = ` / ${fmt(d)}`;
-  $('t-queda').textContent = isFinite(d) ? `−${fmt(Math.max(0, d - video.currentTime))}` : '';
+  $('t-total').textContent = fmt(d);
   if (!arrastrando && isFinite(d) && d > 0) $('barra').value = Math.round((video.currentTime / d) * 1000);
 }
 $('barra').addEventListener('input', () => {
