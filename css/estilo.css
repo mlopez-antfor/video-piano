@@ -1,7 +1,20 @@
+/* Fuente Lexend (elegida por el usuario), dentro de la app para que funcione sin internet.
+   Licencia SIL OFL 1.1: css/fuentes/OFL.txt. Los símbolos que no tiene (♯ ♭) salen con la del sistema. */
+@font-face {
+  font-family: 'Lexend'; font-style: normal; font-weight: 300 800; font-display: block;
+  src: url(fuentes/lexend-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lexend'; font-style: normal; font-weight: 300 800; font-display: block;
+  src: url(fuentes/lexend-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; height: 100%; background: #000; color: #eee; overflow: hidden;
-  font: 16px -apple-system, system-ui, sans-serif;
+  font: 16px 'Lexend', -apple-system, system-ui, sans-serif;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 [hidden] { display: none !important; }
@@ -85,6 +98,7 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 #tiempo { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 #t-actual { color: #5fc5a8; font-weight: 700; }   /* el tiempo que corre, del color de los capítulos */
 #t-total { color: #999; }
+#t-queda { color: #999; margin-left: .6em; }   /* lo que queda, como en VLC: −7:50 */
 #tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
 #version-cabecera { flex: 0 0 auto; color: #888; }
 #version-cabecera::after { content: '·'; margin: 0 .5em; color: #888; }
