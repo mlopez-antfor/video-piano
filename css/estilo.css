@@ -61,13 +61,13 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 #acorde .notas:empty { display: none; }
 #acorde.suelto .nombre { color: #888; }
 
-/* Indicador del bucle A-B mientras suena */
+/* Bucle A-B activo: dentro de la cabecera, en naranja */
 #bucle-marca {
-  position: absolute; top: 12px; left: 12px; padding: 6px 12px; border-radius: 10px;
-  display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums;
-  background: rgba(217, 138, 28, .9); color: #fff; font-size: 18px; pointer-events: none; z-index: 3;
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; margin-left: 12px;
+  padding: 2px 10px; border-radius: 8px; background: rgba(217, 138, 28, .9); color: #fff;
+  font-variant-numeric: tabular-nums; align-self: center;
 }
-#bucle-marca .ico { width: 22px; height: 22px; }
+#bucle-marca .ico { width: 20px; height: 20px; }
 
 /* Panel que aparece al pausar */
 #panel {
@@ -75,12 +75,16 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
   gap: 14px; padding: 16px 16px 20px;
   background: linear-gradient(to bottom, rgba(0,0,0,.55) 0, rgba(0,0,0,0) 90px, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%);
 }
+/* Cabecera: siempre visible (también mientras suena); no tapa los toques al vídeo */
 #cabecera {
   position: absolute; top: 12px; left: 12px; max-width: calc(100% - 180px); display: flex; align-items: baseline;
   padding: 8px 14px; border-radius: 12px; background: rgba(0, 0, 0, .72); font-size: 19px; white-space: nowrap;
+  z-index: 3; pointer-events: none;
 }
 #titulo { color: #ddd; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#tiempo { flex: 0 0 auto; color: #fff; font-variant-numeric: tabular-nums; }
+#tiempo { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+#t-actual { color: #5fc5a8; font-weight: 700; }   /* el tiempo que corre, del color de los capítulos */
+#t-total { color: #999; }
 #tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
 #version-cabecera { flex: 0 0 auto; color: #888; }
 #version-cabecera::after { content: '·'; margin: 0 .5em; color: #888; }

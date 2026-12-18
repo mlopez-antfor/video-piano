@@ -3,7 +3,7 @@
 // Estrategia: primero la red (así siempre llega la última versión) y, si no
 // hay conexión, la copia guardada. Los vídeos no pasan por aquí: se abren
 // desde Archivos (blob:), no desde la web.
-const CACHE = 'vp-v8';
+const CACHE = 'vp-v9';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

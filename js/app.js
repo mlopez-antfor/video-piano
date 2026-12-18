@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=8';
-import { detectChord, rootName } from './chords.js?v=8';
-import { leerCapitulos } from './mp4.js?v=8';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=8';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=9';
+import { detectChord, rootName } from './chords.js?v=9';
+import { leerCapitulos } from './mp4.js?v=9';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -126,20 +126,21 @@ function aviso(t) { $('aviso').textContent = t; }
 let arrastrando = false;
 function actualizarTiempo() {
   const d = video.duration;
-  $('tiempo').textContent = `${fmt(video.currentTime)} / ${fmt(d)}`;
+  $('t-actual').textContent = fmt(video.currentTime);
+  $('t-total').textContent = ` / ${fmt(d)}`;
   if (!arrastrando && isFinite(d) && d > 0) $('barra').value = Math.round((video.currentTime / d) * 1000);
 }
 $('barra').addEventListener('input', () => {
   arrastrando = true;
   const d = video.duration;
   if (isFinite(d)) video.currentTime = ($('barra').value / 1000) * d;
-  $('tiempo').textContent = `${fmt(video.currentTime)} / ${fmt(d)}`;
+  actualizarTiempo();
 });
 $('barra').addEventListener('change', () => { arrastrando = false; guardarClase(); });
 
 let ultimoGuardado = 0;
 video.addEventListener('timeupdate', () => {
-  if (!panel.hidden) actualizarTiempo();
+  actualizarTiempo();   // la cabecera se ve siempre
   marcarCapitulo();
   const ahora = Date.now();
   if (!video.paused && ahora - ultimoGuardado > 3000) { ultimoGuardado = ahora; guardarClase(); }
@@ -213,7 +214,7 @@ function pintarBucle() {
   $('marcaB').classList.toggle('marcado', marcaB !== null);
   $('bucle').classList.toggle('activo', bucle);
   const m = $('bucle-marca');
-  m.hidden = video.paused || !(bucle && marcaA !== null && marcaB !== null);   // solo mientras suena
+  m.hidden = !(bucle && marcaA !== null && marcaB !== null);
   m.querySelector('span').textContent = `${fmt(marcaA)} – ${fmt(marcaB)}`;
 }
 
