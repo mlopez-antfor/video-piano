@@ -74,7 +74,7 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 #acorde .notas:empty { display: none; }
 #acorde.suelto .nombre { color: #888; }
 
-/* Bucle A-B activo: dentro de la cabecera, en naranja */
+/* Bucle A-B activo: en la cabecera, en naranja (se ve siempre, también sonando) */
 #bucle-marca {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; margin-left: 12px;
   padding: 2px 10px; border-radius: 8px; background: rgba(217, 138, 28, .9); color: #fff;
@@ -82,24 +82,35 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 }
 #bucle-marca .ico { width: 20px; height: 20px; }
 
-/* Cabecera: siempre visible (también mientras suena); no tapa los toques al vídeo */
+/* Cabecera: versión · título solo en pausa; sonando solo queda el bucle (si lo hay).
+   No tapa los toques al vídeo. */
 #cabecera {
   position: absolute; top: 12px; left: 12px; max-width: calc(100% - 180px); display: flex; align-items: baseline;
   padding: 8px 14px; border-radius: 12px; background: rgba(0, 0, 0, .72); font-size: 19px; white-space: nowrap;
   z-index: 3; pointer-events: none;
 }
 #titulo { color: #ddd; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#tiempo { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
-#t-actual { color: #5fc5a8; font-weight: 700; }   /* el tiempo que corre, del color de los capítulos */
-#t-total { color: #999; }
-#t-total::after { content: '·'; margin: 0 .5em; color: #888; }   /* título · total · tiempo que corre */
-#tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
+#cabecera.sonando #version-cabecera, #cabecera.sonando #titulo { display: none; }
+#cabecera.sonando #bucle-marca { margin-left: 0; }
 #version-cabecera { flex: 0 0 auto; color: #888; }
 #version-cabecera::after { content: '·'; margin: 0 .5em; color: #888; }
 
 /* ---------- Fila de abajo: ±5 s y, en pausa, los botones del menú ---------- */
-#fija { flex: 0 0 auto; padding: 8px 16px; background: #000; }
-#fija-dentro { display: flex; justify-content: center; gap: 12px; }
+/* Tres columnas: [vacía] [botones, centrados] [tiempo, a la derecha del todo]. Si falta sitio,
+   los botones se apartan un poco antes que pisar el tiempo. */
+#fija {
+  flex: 0 0 auto; padding: 8px 16px; background: #000;
+  display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 12px;
+}
+#fija-dentro { grid-column: 2; display: flex; justify-content: center; gap: 12px; }
+/* Tiempo: en curso (verde) / total (gris); alineado por abajo con los botones */
+#tiempo {
+  grid-column: 3; justify-self: end; align-self: end; line-height: 1; white-space: nowrap;
+  font-size: 20px; font-variant-numeric: tabular-nums;
+}
+#t-actual { color: #5fc5a8; font-weight: 700; }   /* el tiempo que corre, del color de los capítulos */
+#t-total { color: #999; }
+#t-total::before { content: '/'; margin: 0 .35em; color: #777; }
 #panel { display: flex; gap: 12px; }
 /* Sonando, el menú se esconde pero sigue ocupando su sitio: los de ±5 s no se mueven. */
 #panel[hidden] { display: flex !important; visibility: hidden; }

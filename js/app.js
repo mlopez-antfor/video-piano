@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=12';
-import { detectChord, rootName } from './chords.js?v=12';
-import { leerCapitulos } from './mp4.js?v=12';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=12';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=13';
+import { detectChord, rootName } from './chords.js?v=13';
+import { leerCapitulos } from './mp4.js?v=13';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=13';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -214,6 +214,10 @@ function pintarBucle() {
   $('bucle').classList.toggle('activo', bucle);
   const m = $('bucle-marca');
   m.hidden = !(bucle && marcaA !== null && marcaB !== null);
+  // Cabecera: versión · título solo en pausa; sonando, solo el bucle (y si no hay, nada).
+  const cab = $('cabecera'), sonando = !video.paused;
+  cab.classList.toggle('sonando', sonando);
+  cab.hidden = sonando && m.hidden;
   m.querySelector('span').textContent = `${fmt(marcaA)} – ${fmt(marcaB)}`;
 }
 

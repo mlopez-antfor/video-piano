@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>VideoPiano</title>
-<link rel="stylesheet" href="css/estilo.css?v=12">
+<link rel="stylesheet" href="css/estilo.css?v=13">
 </head>
 <body>
 <input id="fichero" type="file" accept="video/*,.mp4,.m4v,.mov" hidden>
@@ -27,7 +27,7 @@
   <p class="ayuda" id="ayuda-inicio">Elige el vídeo <b>(ES).mp4</b> desde Archivos / iCloud Drive.<br>
     Al volver a abrir una clase, sigue por donde la dejaste.</p>
   <p id="diagnostico"></p>
-  <p id="version-inicio" class="version"><span id="app-version">v12</span></p>
+  <p id="version-inicio" class="version"><span id="app-version">v13</span></p>
 </div>
 
 <!-- Reproductor -->
@@ -38,8 +38,8 @@
 
     <div id="acorde" hidden><div class="nombre"></div><div class="notas"></div></div>
 
-    <!-- Siempre a la vista: versión · título · tiempo (y el bucle, si está activo) -->
-    <div id="cabecera"><span id="version-cabecera"></span><span id="titulo"></span><span id="tiempo"><span id="t-total">--:--</span><span id="t-actual">0:00</span></span><span id="bucle-marca" hidden><svg class="ico"><use href="#i-bucle"/></svg><span></span></span></div>
+    <!-- Arriba a la izquierda: versión · título (solo en pausa) y el bucle, si está activo (siempre) -->
+    <div id="cabecera"><span id="version-cabecera"></span><span id="titulo"></span><span id="bucle-marca" hidden><svg class="ico"><use href="#i-bucle"/></svg><span></span></span></div>
 
   </div>
 
@@ -56,7 +56,10 @@
       <label for="fichero" id="abrir" class="boton" title="Abrir otra clase"><svg class="ico"><use href="#i-carpeta"/></svg></label>
     </div>
     <button id="adelante" class="boton" title="Adelante 5 s"><svg class="ico"><use href="#i-adelante5"/></svg></button>
-  </div></div>
+  </div>
+  <!-- Tiempo, siempre a la vista: a la derecha del todo, encima de la línea de progreso -->
+  <div id="tiempo"><span id="t-actual">0:00</span><span id="t-total">--:--</span></div>
+  </div>
 
   <!-- Progreso: línea fina naranja, siempre visible; se toca o arrastra para moverse -->
   <div id="progreso"><div id="progreso-linea"><div id="progreso-hecho"></div></div></div>
@@ -64,6 +67,6 @@
   <div id="capitulos" hidden><div id="linea"></div></div>
 </div>
 
-<script type="module" src="js/app.js?v=12"></script>
+<script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>
