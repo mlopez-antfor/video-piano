@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=11';
-import { detectChord, rootName } from './chords.js?v=11';
-import { leerCapitulos } from './mp4.js?v=11';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=11';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=12';
+import { detectChord, rootName } from './chords.js?v=12';
+import { leerCapitulos } from './mp4.js?v=12';
+import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -107,8 +107,6 @@ $('zona').addEventListener('click', () => {
   if (!video.src) return;
   if (video.paused) seguir(); else pausar();
 });
-// Los botones del panel no cuentan como «tocar el vídeo».
-panel.addEventListener('click', (e) => { if (e.target !== panel) e.stopPropagation(); });
 
 function pausar() { video.pause(); }
 function seguir() {
@@ -118,25 +116,38 @@ video.addEventListener('play', () => { empezado = true; aviso(''); panel.hidden 
 video.addEventListener('pause', () => { mostrarPanel(); guardarClase(); });
 video.addEventListener('ended', () => { mostrarPanel(); guardarClase(); });
 
-function mostrarPanel() { actualizarTiempo(); panel.hidden = false; pintarBucle(); alinearFija(); }
+function mostrarPanel() { actualizarTiempo(); panel.hidden = false; pintarBucle(); }
 
 function aviso(t) { $('aviso').textContent = t; }
 
-// ---------- Tiempo y barra ----------
-let arrastrando = false;
+// ---------- Tiempo y línea de progreso ----------
 function actualizarTiempo() {
   const d = video.duration;
   $('t-actual').textContent = fmt(video.currentTime);
   $('t-total').textContent = fmt(d);
-  if (!arrastrando && isFinite(d) && d > 0) $('barra').value = Math.round((video.currentTime / d) * 1000);
+  const f = isFinite(d) && d > 0 ? Math.min(1, video.currentTime / d) : 0;
+  $('progreso-hecho').style.width = `${(f * 100).toFixed(3)}%`;
 }
-$('barra').addEventListener('input', () => {
-  arrastrando = true;
+// Tocar o arrastrar sobre la línea mueve el vídeo a ese punto.
+const progreso = $('progreso');
+let arrastrando = false;
+function irAPunto(e) {
   const d = video.duration;
-  if (isFinite(d)) video.currentTime = ($('barra').value / 1000) * d;
+  if (!isFinite(d) || d <= 0) return;
+  const r = progreso.getBoundingClientRect();
+  const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  video.currentTime = Math.min(d - 0.1, f * d);
   actualizarTiempo();
+}
+progreso.addEventListener('pointerdown', (e) => {
+  arrastrando = true;
+  try { progreso.setPointerCapture(e.pointerId); } catch { /* nada */ }
+  irAPunto(e);
 });
-$('barra').addEventListener('change', () => { arrastrando = false; guardarClase(); });
+progreso.addEventListener('pointermove', (e) => { if (arrastrando) irAPunto(e); });
+const soltar = () => { if (arrastrando) { arrastrando = false; guardarClase(); } };
+progreso.addEventListener('pointerup', soltar);
+progreso.addEventListener('pointercancel', soltar);
 
 let ultimoGuardado = 0;
 video.addEventListener('timeupdate', () => {
@@ -157,18 +168,6 @@ $('atras').addEventListener('click', () => {
   video.currentTime = Math.max(0, video.currentTime - 5);
   actualizarTiempo();
 });
-// Alinear atrás/adelante con los extremos de la fila del menú (como si fueran su primer y
-// último botón). La fila cambia de ancho (idioma sí/no, A y B con tiempo…): se mide cada vez.
-// Con el menú escondido mide 0 y se deja la última medida.
-const fila = panel.querySelector('.fila');
-function alinearFija() {
-  const w = fila.offsetWidth;
-  if (!w) return;
-  const hueco = parseFloat(getComputedStyle(fila).columnGap) || 12;
-  $('fija-dentro').style.width = `${w + 2 * ($('atras').offsetWidth + hueco)}px`;
-}
-if ('ResizeObserver' in window) new ResizeObserver(alinearFija).observe(fila);
-window.addEventListener('resize', alinearFija);
 
 $('adelante').addEventListener('click', () => {
   if (!isFinite(video.duration)) return;

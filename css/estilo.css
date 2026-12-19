@@ -82,12 +82,6 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 }
 #bucle-marca .ico { width: 20px; height: 20px; }
 
-/* Panel que aparece al pausar */
-#panel {
-  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end;
-  gap: 14px; padding: 16px 16px 20px;
-  background: linear-gradient(to bottom, rgba(0,0,0,.55) 0, rgba(0,0,0,0) 90px, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%);
-}
 /* Cabecera: siempre visible (también mientras suena); no tapa los toques al vídeo */
 #cabecera {
   position: absolute; top: 12px; left: 12px; max-width: calc(100% - 180px); display: flex; align-items: baseline;
@@ -102,20 +96,20 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 #tiempo::before { content: '·'; margin: 0 .5em; color: #888; }
 #version-cabecera { flex: 0 0 auto; color: #888; }
 #version-cabecera::after { content: '·'; margin: 0 .5em; color: #888; }
-#panel .fila { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-self: center; }
 
-/* Barra para moverse por el vídeo */
-#barra { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; }
-#barra::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.35); }
-#barra::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: #fff;
-}
-
-/* ---------- Atrás / adelante 5 s: siempre a la vista ---------- */
-/* Cada botón queda donde estaría si fuera el primero / el último de la fila del menú:
-   el ancho de #fija-dentro lo pone app.js midiendo esa fila. */
+/* ---------- Fila de abajo: ±5 s y, en pausa, los botones del menú ---------- */
 #fija { flex: 0 0 auto; padding: 8px 16px; background: #000; }
-#fija-dentro { display: flex; justify-content: space-between; margin: 0 auto; max-width: 100%; }
+#fija-dentro { display: flex; justify-content: center; gap: 12px; }
+#panel { display: flex; gap: 12px; }
+/* Sonando, el menú se esconde pero sigue ocupando su sitio: los de ±5 s no se mueven. */
+#panel[hidden] { display: flex !important; visibility: hidden; }
+
+/* ---------- Progreso: línea fina, justo encima de los capítulos ---------- */
+/* La zona tocable es más alta (14 px) que la línea que se ve (4 px). */
+#progreso { flex: 0 0 auto; height: 14px; display: flex; align-items: flex-end; background: #000;
+  cursor: pointer; touch-action: none; }
+#progreso-linea { position: relative; width: 100%; height: 4px; background: #d0d0d0; }
+#progreso-hecho { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #d98a1c; }
 
 /* ---------- Capítulos: debajo del vídeo ---------- */
 #capitulos {
