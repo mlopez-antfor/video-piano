@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=14';
-import { detectChord, rootName } from './chords.js?v=14';
-import { leerCapitulos } from './mp4.js?v=14';
-import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=14';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=15';
+import { detectChord, rootName } from './chords.js?v=15';
+import { leerCapitulos } from './mp4.js?v=15';
+import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=15';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -316,6 +316,17 @@ function marcarCapitulo() {
 
 // ---------- MIDI: acorde o nota arriba a la derecha ----------
 const suenan = new Set();
+// Dos notas: el intervalo (3M, 5J, 10m…), como en el TrainerPiano: M mayor, m menor, J justa,
+// A aumentada; más de una octava, el compuesto; el tritono con sus tres nombres.
+const INTERVALOS = ['8J', '2m', '2M', '3m', '3M', '4J', '4A', '5J', '6m', '6M', '7m', '7M'];
+function nombreIntervalo(semis) {
+  if (semis <= 0) return semis === 0 ? '1J' : '';
+  const oct = Math.floor((semis - 1) / 12);
+  const base = INTERVALOS[semis % 12];
+  const num = semis % 12 === 0 ? 8 : Number(base[0]);
+  if (semis % 12 === 6) return `${4 + 7 * oct}A/${5 + 7 * oct}D/TRI`;
+  return (num + 7 * oct) + base.slice(1);
+}
 function pintarAcorde() {
   const box = $('acorde');
   box.hidden = false;
@@ -329,14 +340,20 @@ function pintarAcorde() {
     detalle = '';
   } else {
     const r = detectChord(notas);
-    nombre = r.name || '?';
+    notas.sort((x, y) => x - y);
+    const iv = notas.length === 2 ? nombreIntervalo(notas[1] - notas[0]) : '';
+    nombre = iv || r.name || '?';
     detalle = r.notes;
   }
+  box.classList.toggle('tri', nombre.includes('/'));   // «4A/5D/TRI», más pequeño para que quepa
   box.querySelector('.nombre').textContent = nombre;
   box.querySelector('.notas').textContent = detalle;
 }
 onNoteOn((n) => { suenan.add(n); pintarAcorde(); });
 onNoteOff((n) => { suenan.delete(n); pintarAcorde(); });
+if (new URLSearchParams(location.search).has('prueba')) {   // solo para pruebas/auto.html
+  window.vpNota = (n, on) => { if (on) suenan.add(n); else suenan.delete(n); pintarAcorde(); };
+}
 initMidi();
 
 // ---------- Pantalla encendida mientras se estudia ----------
