@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=13';
-import { detectChord, rootName } from './chords.js?v=13';
-import { leerCapitulos } from './mp4.js?v=13';
-import { guardarUltima, leerUltima, estadoUltima } from './ultima.js?v=13';
+import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=14';
+import { detectChord, rootName } from './chords.js?v=14';
+import { leerCapitulos } from './mp4.js?v=14';
+import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=14';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -75,7 +75,10 @@ async function abrir(f, guardar = true) {
   pintarBucle();
   log(`Abierta «${f.name}» (${(f.size / 1048576).toFixed(1)} MB), seguir en ${fmt(restaurar)}`);
   pedirPantallaEncendida();
-  if (guardar) guardarUltima(f).then((r) => log(r.ok ? `Copia de la última clase guardada (${r.modo}${r.error ? '; ' + r.error : ''})` : `No se pudo guardar la copia: ${r.error}`));
+  // La pestaña apunta en su dirección qué clase tiene (…/#nombre): al recargarse, abre esa.
+  history.replaceState(null, '', location.pathname + location.search + '#' + encodeURIComponent(f.name));
+  if (guardar) guardarCopia(f).then((r) => log(r.ok ? `Copia de la clase guardada (${r.modo}${r.error ? '; ' + r.error : ''})` : `No se pudo guardar la copia: ${r.error}`));
+  else tocarCopia(f.name);   // recién usada: así no es la primera en borrarse
 
   try {
     capitulos = await leerCapitulos(f);
@@ -352,21 +355,25 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 }
 
-// ---------- Al arrancar: abrir la última clase, si hay copia ----------
+// ---------- Al arrancar: abrir la clase de esta pestaña (…/#nombre) o, si es nueva, la última ----------
 // Pruebas en el Mac: index.html?prueba=<ruta del vídeo> abre ese vídeo del servidor.
 const prueba = new URLSearchParams(location.search).get('prueba');
 if (LOCAL && prueba) {
   fetch(prueba).then((r) => r.blob()).then((b) => abrir(new File([b], decodeURIComponent(prueba.split('/').pop()), { type: 'video/mp4' })));
 } else {
   $('abrir-inicio').hidden = true;
-  $('ayuda-inicio').textContent = 'Abriendo la última clase…';
-  leerUltima().then(({ file, motivo }) => {
-    if (file && !clave) { log(`Última clase: «${file.name}»`); abrir(file, false); return; }
+  $('ayuda-inicio').textContent = 'Abriendo la clase…';
+  (async () => {
+    let deEstaPestana = '';
+    try { deEstaPestana = decodeURIComponent(location.hash.slice(1)); } catch { /* dirección rara */ }
+    const nombre = deEstaPestana || await claseReciente();
+    const { file, motivo } = nombre ? await leerCopia(nombre) : { file: null, motivo: 'no hay copia de ninguna clase' };
+    if (file && !clave) { log(`Clase ${deEstaPestana ? 'de esta pestaña' : 'más reciente'}: «${file.name}»`); abrir(file, false); return; }
     $('abrir-inicio').hidden = false;
     $('ayuda-inicio').innerHTML = AYUDA_INICIO;
     // Diagnóstico en letra pequeña: por qué no se ha abierto sola la última clase.
     const e = estadoUltima();
-    let txt = `Sin última clase: ${motivo}.`;
+    let txt = `Sin clase: ${motivo}.`;
     if (e) {
       const hace = Math.round((Date.now() - e.cuando) / 60000);
       txt += ` Último guardado (hace ${hace} min, «${e.nombre}», ${e.mb} MB): ` +
@@ -374,7 +381,7 @@ if (LOCAL && prueba) {
     }
     $('diagnostico').textContent = txt;
     log(txt);
-  });
+  })();
 }
 
 function fmt(s) {
