@@ -74,6 +74,8 @@ video { width: 100%; height: 100%; object-fit: contain; object-position: center 
 #acorde .notas { font-size: 14px; color: #aaa; }
 #acorde .notas:empty { display: none; }
 #acorde.suelto .nombre { color: #888; }
+#acorde.sin-midi .nombre { font-size: 20px; color: #888; }
+#acorde.sin-midi .notas { color: #d98a1c; }
 
 /* Bucle A-B activo: en la cabecera, en naranja (se ve siempre, también sonando) */
 #bucle-marca {

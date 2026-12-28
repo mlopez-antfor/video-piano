@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, onNoteOn, onNoteOff } from './midi.js?v=15';
-import { detectChord, rootName } from './chords.js?v=15';
-import { leerCapitulos } from './mp4.js?v=15';
-import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=15';
+import { initMidi, reconectarMidi, onNoteOn, onNoteOff, onStateChange, getState } from './midi.js?v=16';
+import { detectChord, rootName } from './chords.js?v=16';
+import { leerCapitulos } from './mp4.js?v=16';
+import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -33,12 +33,16 @@ let capitulos = [];
 let marcaA = null, marcaB = null, bucle = false;
 let empezado = false;      // se ha reproducido algo desde que se abrió
 let restaurar = 0;         // segundo donde seguir al abrir
+let fuente = null;         // el fichero de la clase abierta (para volver a cargarlo)
+let listo = false;         // el vídeo ya cargó y está en su punto (si no, currentTime no vale)
+let reintentos = 0;        // cargas fallidas seguidas (iOS a veces falla a la primera)
+let liberado = false;      // pestaña escondida: se suelta el vídeo para no ocupar el iPad
 
 function datosClase() { return guardado.leer('clase:' + clave, {}); }
 function guardarClase() {
   if (!clave) return;
   guardado.poner('clase:' + clave, {
-    pos: video.currentTime || 0, a: marcaA, b: marcaB, bucle, cuando: Date.now(),
+    pos: listo ? video.currentTime || 0 : restaurar, a: marcaA, b: marcaB, bucle, cuando: Date.now(),
   });
 }
 
@@ -60,16 +64,14 @@ async function abrir(f, guardar = true) {
   capitulos = [];
   pintarCapitulos();
 
-  if (urlVideo) URL.revokeObjectURL(urlVideo);
-  urlVideo = URL.createObjectURL(f);
+  fuente = f; reintentos = 0; liberado = false;
   $('inicio').hidden = true;
   $('reproductor').hidden = false;
   $('titulo').textContent = f.name.replace(/\.(mp4|m4v|mov)$/i, '');
   video.playbackRate = 1;
   $('velocidad').querySelector('.txt').textContent = '1×';
   $('velocidad').classList.remove('activo');
-  video.src = urlVideo;
-  video.load();
+  cargarVideo();
   aviso('Cargando…');
   mostrarPanel();
   pintarBucle();
@@ -92,21 +94,41 @@ async function abrir(f, guardar = true) {
   }
 }
 
+// Carga (o vuelve a cargar) el vídeo de la clase, para seguir en `restaurar`.
+function cargarVideo() {
+  listo = false;
+  if (urlVideo) URL.revokeObjectURL(urlVideo);
+  urlVideo = URL.createObjectURL(fuente);
+  video.src = urlVideo;
+  video.load();
+}
+
 video.addEventListener('loadedmetadata', () => {
+  listo = true; reintentos = 0;
   if (restaurar > 3 && restaurar < video.duration - 5) video.currentTime = restaurar;
   aviso(restaurar > 3 ? `Toca para seguir (${fmt(restaurar)})` : 'Toca para empezar');
   actualizarTiempo();
   prepararPistas();
 });
 video.addEventListener('error', () => {
+  if (liberado || !fuente) return;
   const e = video.error;
   const que = { 1: 'cancelado', 2: 'error al leer', 3: 'no se puede decodificar', 4: 'formato no compatible' }[e?.code] || 'error';
-  aviso(`No se puede reproducir este vídeo (${que})`);
-  log(`ERROR vídeo ${e?.code} ${e?.message || ''}`);
+  log(`ERROR vídeo ${e?.code} ${e?.message || ''} (intento ${reintentos + 1})`);
+  listo = false;
+  // En el iPad a veces falla y a la segunda va (lo vio el usuario): se reintenta solo.
+  if (reintentos < 4) {
+    reintentos++;
+    aviso('Cargando…');
+    setTimeout(() => { if (!liberado && video.error) cargarVideo(); }, 400 * reintentos);
+    return;
+  }
+  aviso(`No se puede reproducir este vídeo (${que}). Toca para reintentar`);
 });
 
 // ---------- Tocar = pausa / seguir ----------
 $('zona').addEventListener('click', () => {
+  if (fuente && video.error) { reintentos = 0; aviso('Cargando…'); cargarVideo(); return; }
   if (!video.src) return;
   if (video.paused) seguir(); else pausar();
 });
@@ -153,15 +175,34 @@ progreso.addEventListener('pointerup', soltar);
 progreso.addEventListener('pointercancel', soltar);
 
 let ultimoGuardado = 0;
+// `restaurar` sigue siempre el último punto bueno: si el vídeo se suelta o falla, se vuelve allí.
+video.addEventListener('emptied', () => { listo = false; });
 video.addEventListener('timeupdate', () => {
+  if (listo) restaurar = video.currentTime;
   actualizarTiempo();   // la cabecera se ve siempre
   marcarCapitulo();
   const ahora = Date.now();
   if (!video.paused && ahora - ultimoGuardado > 3000) { ultimoGuardado = ahora; guardarClase(); }
 });
-video.addEventListener('seeked', () => { actualizarTiempo(); marcarCapitulo(); });
+video.addEventListener('seeked', () => { if (listo) restaurar = video.currentTime; actualizarTiempo(); marcarCapitulo(); });
+// Pestaña escondida (otra pestaña de MIDIWeb, otra app, pantalla apagada): se pausa y se
+// suelta el vídeo, para que con 2 o 3 pestañas abiertas no se queden todas con el suyo
+// cargado. Al volver se carga otra vez en su punto, y se reconecta el MIDI.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) guardarClase(); else pedirPantallaEncendida();
+  if (document.hidden) {
+    guardarClase();
+    if (fuente && !liberado) {
+      if (listo) restaurar = video.currentTime;
+      video.pause();
+      liberado = true; listo = false;
+      video.removeAttribute('src');
+      video.load();
+    }
+  } else {
+    pedirPantallaEncendida();
+    reconectarMidi();
+    if (liberado) { liberado = false; reintentos = 0; cargarVideo(); }
+  }
 });
 window.addEventListener('pagehide', guardarClase);
 
@@ -332,7 +373,7 @@ function pintarAcorde() {
   box.hidden = false;
   const notas = [...suenan];
   if (!notas.length) { box.classList.add('suelto'); return; }   // se queda el último, en gris
-  box.classList.remove('suelto');
+  box.classList.remove('suelto', 'sin-midi');
   let nombre, detalle;
   if (notas.length === 1) {
     const m = notas[0];
@@ -354,7 +395,23 @@ onNoteOff((n) => { suenan.delete(n); pintarAcorde(); });
 if (new URLSearchParams(location.search).has('prueba')) {   // solo para pruebas/auto.html
   window.vpNota = (n, on) => { if (on) suenan.add(n); else suenan.delete(n); pintarAcorde(); };
 }
-initMidi();
+// Si no llega el teclado, el cuadro lo dice (así se sabe por qué no sale el acorde).
+function pintarEstadoMidi() {
+  const st = getState(), box = $('acorde');
+  const problema = st.supported === false ? (st.error && st.error.startsWith('No se pudo') ? 'no disponible' : 'este navegador no lo tiene')
+    : st.supported && !st.inputs.length ? 'no hay teclado conectado' : '';
+  if (problema) {
+    box.hidden = false;
+    box.classList.add('sin-midi');
+    box.querySelector('.nombre').textContent = 'MIDI';
+    box.querySelector('.notas').textContent = problema;
+  } else if (box.classList.contains('sin-midi')) {
+    box.classList.remove('sin-midi');
+    box.hidden = true;
+  }
+}
+onStateChange(pintarEstadoMidi);
+initMidi().then(pintarEstadoMidi);
 
 // ---------- Pantalla encendida mientras se estudia ----------
 let wakeLock = null;

@@ -108,6 +108,13 @@ export async function initMidi() {
   }
 }
 
+// VideoPiano: con varias pestañas en MIDIWeb, al volver a una se pide el MIDI de nuevo.
+export async function reconectarMidi() {
+  if (access) access.inputs.forEach((i) => { i.onmidimessage = null; });
+  access = null;
+  return initMidi();
+}
+
 export function onNoteOn(cb) { noteOnCbs.add(cb); return () => noteOnCbs.delete(cb); }
 export function onNoteOff(cb) { noteOffCbs.add(cb); return () => noteOffCbs.delete(cb); }
 export function onStateChange(cb) { stateCbs.add(cb); return () => stateCbs.delete(cb); }
