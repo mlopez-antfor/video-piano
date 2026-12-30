@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, reconectarMidi, onNoteOn, onNoteOff, onStateChange, getState } from './midi.js?v=16';
-import { detectChord, rootName } from './chords.js?v=16';
-import { leerCapitulos } from './mp4.js?v=16';
-import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=16';
+import { initMidi, reconectarMidi, onNoteOn, onNoteOff, onStateChange, getState } from './midi.js?v=17';
+import { detectChord, rootName } from './chords.js?v=17';
+import { leerCapitulos } from './mp4.js?v=17';
+import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=17';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -207,17 +207,15 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', guardarClase);
 
 // ---------- Botones ----------
-// Atrás / adelante 5 s (fuera del panel: se pueden usar sin pausar).
-$('atras').addEventListener('click', () => {
-  video.currentTime = Math.max(0, video.currentTime - 5);
-  actualizarTiempo();
-});
-
-$('adelante').addEventListener('click', () => {
-  if (!isFinite(video.duration)) return;
-  video.currentTime = Math.min(video.duration - 0.1, video.currentTime + 5);
-  actualizarTiempo();
-});
+// Atrás / adelante 1 y 5 s (fuera del panel: se pueden usar sin pausar).
+for (const b of document.querySelectorAll('.salto')) {
+  b.addEventListener('click', () => {
+    if (!isFinite(video.duration)) return;
+    const t = video.currentTime + Number(b.dataset.salto);
+    video.currentTime = Math.max(0, Math.min(video.duration - 0.1, t));
+    actualizarTiempo();
+  });
+}
 
 const VELOCIDADES = [1, 0.75, 0.5];
 $('velocidad').addEventListener('click', () => {
