@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>VideoPiano</title>
-<link rel="stylesheet" href="css/estilo.css?v=17">
+<link rel="stylesheet" href="css/estilo.css?v=18">
 </head>
 <body>
 <input id="fichero" type="file" accept="video/*,.mp4,.m4v,.mov" hidden>
@@ -14,8 +14,8 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-atras5" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><text x="12.6" y="16.3" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system, system-ui, sans-serif">5</text></symbol>
   <symbol id="i-adelante5" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6"/><path d="M20.5 3.5v5h-5"/><text x="11.4" y="16.3" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system, system-ui, sans-serif">5</text></symbol>
-  <symbol id="i-atras1" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><text x="12.6" y="16.3" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system, system-ui, sans-serif">1</text></symbol>
-  <symbol id="i-adelante1" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6"/><path d="M20.5 3.5v5h-5"/><text x="11.4" y="16.3" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system, system-ui, sans-serif">1</text></symbol>
+  <symbol id="i-atras05" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><text x="12.6" y="16.3" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system, system-ui, sans-serif">½</text></symbol>
+  <symbol id="i-adelante05" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6"/><path d="M20.5 3.5v5h-5"/><text x="11.4" y="16.3" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system, system-ui, sans-serif">½</text></symbol>
   <symbol id="i-idioma" viewBox="0 0 24 24"><path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></symbol>
   <symbol id="i-velocidad" viewBox="0 0 24 24"><path d="M4.2 18a9 9 0 1 1 15.6 0"/><path d="m12 14 4.5-4.5"/><circle cx="12" cy="14" r="1.2" fill="currentColor"/></symbol>
   <symbol id="i-bucle" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
@@ -29,7 +29,7 @@
   <p class="ayuda" id="ayuda-inicio">Elige el vídeo <b>(ES).mp4</b> desde Archivos / iCloud Drive.<br>
     Al volver a abrir una clase, sigue por donde la dejaste.</p>
   <p id="diagnostico"></p>
-  <p id="version-inicio" class="version"><span id="app-version">v17</span></p>
+  <p id="version-inicio" class="version"><span id="app-version">v18</span></p>
 </div>
 
 <!-- Reproductor -->
@@ -45,11 +45,11 @@
 
   </div>
 
-  <!-- Fila de abajo, entre el vídeo y los capítulos: ±1 s y ±5 s siempre a la vista y, entre
+  <!-- Fila de abajo, entre el vídeo y los capítulos: ±0,5 s y ±5 s siempre a la vista y, entre
        ellos, los botones del menú (solo en pausa; al sonar se esconden sin mover los de ±5 s). -->
   <div id="fija"><div id="fija-dentro">
     <button id="atras" class="boton salto" data-salto="-5" title="Atrás 5 s"><svg class="ico"><use href="#i-atras5"/></svg></button>
-    <button id="atras1" class="boton salto" data-salto="-1" title="Atrás 1 s"><svg class="ico"><use href="#i-atras1"/></svg></button>
+    <button id="atras05" class="boton salto" data-salto="-0.5" title="Atrás 0,5 s"><svg class="ico"><use href="#i-atras05"/></svg></button>
     <div id="panel" class="fila" hidden>
       <button id="pista" class="boton" hidden><svg class="ico"><use href="#i-idioma"/></svg><span class="txt">ES</span></button>
       <button id="velocidad" class="boton"><svg class="ico"><use href="#i-velocidad"/></svg><span class="txt">1×</span></button>
@@ -58,7 +58,7 @@
       <button id="bucle" class="boton" title="Bucle"><svg class="ico"><use href="#i-bucle"/></svg></button>
       <label for="fichero" id="abrir" class="boton" title="Abrir otra clase"><svg class="ico"><use href="#i-carpeta"/></svg></label>
     </div>
-    <button id="adelante1" class="boton salto" data-salto="1" title="Adelante 1 s"><svg class="ico"><use href="#i-adelante1"/></svg></button>
+    <button id="adelante05" class="boton salto" data-salto="0.5" title="Adelante 0,5 s"><svg class="ico"><use href="#i-adelante05"/></svg></button>
     <button id="adelante" class="boton salto" data-salto="5" title="Adelante 5 s"><svg class="ico"><use href="#i-adelante5"/></svg></button>
   </div>
   <!-- Tiempo, siempre a la vista: a la derecha del todo, encima de la línea de progreso -->
@@ -71,6 +71,6 @@
   <div id="capitulos" hidden><div id="linea"></div></div>
 </div>
 
-<script type="module" src="js/app.js?v=17"></script>
+<script type="module" src="js/app.js?v=18"></script>
 </body>
 </html>

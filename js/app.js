@@ -1,8 +1,8 @@
 // VideoPiano: reproductor para estudiar las clases dobladas, con el acorde que se toca.
-import { initMidi, reconectarMidi, onNoteOn, onNoteOff, onStateChange, getState } from './midi.js?v=17';
-import { detectChord, rootName } from './chords.js?v=17';
-import { leerCapitulos } from './mp4.js?v=17';
-import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=17';
+import { initMidi, reconectarMidi, onNoteOn, onNoteOff, onStateChange, getState } from './midi.js?v=18';
+import { detectChord, rootName } from './chords.js?v=18';
+import { leerCapitulos } from './mp4.js?v=18';
+import { guardarClase as guardarCopia, tocarClase as tocarCopia, leerClase as leerCopia, claseReciente, estadoUltima } from './ultima.js?v=18';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
